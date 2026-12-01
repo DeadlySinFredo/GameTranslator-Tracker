@@ -4,7 +4,7 @@
 
 GameTranslator is a native compatibility and graphics-translation project for Windows 10, Windows 11 and Linux. It aims to run a console game on PC hardware from AMD, NVIDIA and Intel through its own translation layer, using Vulkan as the shared graphics API. On Windows it does not depend on Wine or Proton. On Linux, the Windows build currently runs under Wine 11.22 with RADV; a native Linux build is not complete.
 
-> **Project status (2026-12-01):** The title's own code and shaders execute on the GPU, with native RDNA2 programs translated to SPIR-V at runtime. Menus render completely, including backgrounds; intro video, credits and title cards render. Story mode runs and game packs stream through DirectStorage. One Linux test reached the first playable section: player movement and sound worked, but the image was white. The world reaches the G-buffer stage, but the final picture remains dark or a flat colour because building walls are missing from the G-buffer and HDR scene-colour targets remain zero. Story performance remains very low and runs can end with a memory-pool bad-pointer crash. **The game is not yet playable.**
+> **Project status (2026-12-01):** The title's own code and shaders execute on the GPU, with native RDNA2 programs translated to SPIR-V at runtime. Menus render completely, including backgrounds; intro video, credits and title cards render. Story packs stream through DirectStorage and the cutscene camera moves. One Linux test reached the first playable section (prison cell): movement and sound worked, but the picture was white. The world reaches the G-buffer stage, but the final image remains dark or a flat colour because building walls are missing from the G-buffer and HDR scene-colour targets remain zero. Story performance remains very low, and some runs end with a memory-pool bad-pointer crash. **The game is not yet playable.**
 
 ## Progress towards "playable with all features" (AMD Radeon RX 9060 XT)
 
@@ -16,6 +16,22 @@ GameTranslator is a native compatibility and graphics-translation project for Wi
 
 This is an engineering estimate, not a benchmark or official PortWatch score. Each area is weighted by its expected share of the total work, and completion is judged by what has been tested on real hardware. Areas that exist only on paper count as 0%. The estimate changes as implementation and testing clarify the remaining work.
 
+### Weighted progress breakdown
+
+| Area | Weight | Completion | Status / evidence |
+|---|---:|---:|---|
+| Loader (PE preparation, import binding, title DLLs) | 5% | 90% | Tested on real hardware |
+| Platform services (memory, files, DirectStorage, runtime areas, saves, offline network) | 12% | 65% | Tested; packs stream via DirectStorage; Zen 2 instruction emulation on older CPUs |
+| GPU command translation (D3D12.X to Vulkan) | 20% | 55% | Draw/dispatch/mesh/ExecuteIndirect paths execute; blend decoding partly implemented; lighting output remains dark |
+| Shader translator (~26,800 native RDNA2 programs to SPIR-V) | 25% | 60% | Compute, vertex/pixel and mesh translation tested; ray queries translate but miss; BVH builder disabled |
+| Textures and BCPack | 7% | 65% | GFX10 swizzle/detiling and BCPack decode tested; DirectStorage texture re-uploads implemented |
+| Audio output | 8% | 25% | XMA/Opus decode; sound heard in one first-playable-section test |
+| Input (controller and keyboard) | 5% | 20% | Host GameInput and keyboard profile verified; player movement observed in one test |
+| Performance | 8% | 5% | Menus up to 1000 FPS on RX 9060 XT; story remains 0.4–3 FPS on RX 9060 XT and 7–12 FPS on RTX 4060 Ti |
+| Features (GUI, overlay, upscaling/frame generation, GPU detection, telemetry) | 5% | 15% | Diagnostic overlay and GPU detection work; no GUI or in-project upscaling |
+| Stability / full play-through | 5% | 0% | Not started |
+| **Weighted total** | **100%** | **≈47%** | Engineering estimate |
+
 ## Project goals
 
 - Implement compatibility between console system functionality and PC.
@@ -23,7 +39,7 @@ This is an engineering estimate, not a benchmark or official PortWatch score. Ea
 - Translate native RDNA2 shaders to SPIR-V at runtime.
 - Support AMD, NVIDIA and Intel graphics hardware, including vendor-specific paths where required.
 - Address CPU-side platform compatibility, resource management, memory behaviour and texture handling.
-- Develop a portable application with configurable game paths and an in-game diagnostic overlay.
+- Develop a portable application with configurable game paths and diagnostic tooling.
 
 ## Current development status
 
@@ -41,7 +57,7 @@ This is an engineering estimate, not a benchmark or official PortWatch score. Ea
 | DispatchMesh and mesh shaders | Executing |
 | Depth passes | Executing |
 | G-buffer completeness | Major geometry issues remain |
-| HDR lighting and materials | Not correct; scene-colour targets remain zero in current investigation |
+| HDR lighting and materials | Incorrect; scene-colour targets remain zero in current investigation |
 | Audio and player input | Sound and movement worked in one first-playable-section test; broader verification remains |
 | Long-term stability | Memory-pool crashes remain |
 | Native Linux build | Not complete; current Linux testing uses the Windows build through Wine 11.22 with RADV |
@@ -52,8 +68,8 @@ This is an engineering estimate, not a benchmark or official PortWatch score. Ea
 - The title's code and translated shaders execute on the GPU.
 - Native RDNA2 programs are translated to SPIR-V at runtime.
 - Menus and backgrounds render completely.
-- Intro video, intro credits and title cards render.
-- Story mode starts and game packs stream through DirectStorage.
+- Intro video, credits and title cards render.
+- Story startup runs and game packs stream through DirectStorage.
 - The cutscene camera moves and the world reaches the G-buffer stage.
 - ExecuteIndirect supports all five argument types.
 - DispatchMesh, mesh shaders and depth passes execute.
@@ -61,22 +77,23 @@ This is an engineering estimate, not a benchmark or official PortWatch score. Ea
 - The debug overlay reports FPS, elapsed time, frame times, CPU/GPU load and VRAM.
 - German and English CLI language support is tested.
 - Portable configuration and launcher commands are tested.
-- Zen 2 instruction emulation allows older CPUs without CLWB, CLZERO and MONITORX/MWAITX to run the relevant code paths; a 600-second test on a Broadwell Xeon completed without a crash.
+- Zen 2 instruction emulation supports relevant code paths on older CPUs without CLWB, CLZERO and MONITORX/MWAITX; a 600-second test on a Broadwell Xeon E5-2680 v4 completed without a crash.
 
 ## First playable-section test
 
-One Linux test reached a section where the player could move and sound played (RX 9060 XT, run dated 2026-11-28, approximately 273–305 seconds into the run). However, the picture was white. This is an important functional milestone, but it does **not** mean the game is playable: normal world rendering remains broken and the result has not yet been reproduced as a stable playable session.
+One Linux test reached a section where the player could move and sound played (RX 9060 XT, run dated 2026-11-28, approximately 273–305 seconds into the run). However, the picture was white. This is a functional milestone, but it does **not** mean the game is playable: normal world rendering remains broken and the result has not been reproduced as a stable playable session.
 
 ## Current blockers
 
 - Large surfaces, especially building walls, are missing from the G-buffer.
-- HDR scene-colour targets remain all zero even though light-volume, sky and geometry draws are issued.
+- HDR scene-colour targets and two UINT targets remain zero even though relevant draws are issued.
 - The final image can remain a flat dark colour; occasional red frames have also been observed.
-- Story performance is currently around 0.4–3 FPS on RX 9060 XT and 7–12 FPS on RTX 4060 Ti in recorded tests.
-- A bad-pointer / double-release crash in the title's lock-free memory pool occurs in some runs after several minutes.
+- Story performance is around 0.4–3 FPS on RX 9060 XT and 7–12 FPS on RTX 4060 Ti in recorded tests.
+- A bad-pointer/double-release crash in the title's lock-free memory pool occurs in some runs after several minutes: approximately 194–281 seconds on Linux and 173–182 seconds on Windows.
 - Story audio and input require broader verification.
-- Intel Arc has not yet reached the story section.
+- Intel Arc has not yet reached the story section; mesh-shader behaviour on Intel is untested.
 - Native Linux support is not complete.
+- RTX 4060 Ti device loss has been observed during render-target read-back diagnostics only.
 
 ## Hardware and test matrix
 
@@ -84,23 +101,23 @@ One Linux test reached a section where the player could move and sound played (R
 
 - **Radeon RX 9060 XT – 16 GB VRAM**
   - Platform: CachyOS Linux, Wine 11.22, RADV
-  - Status: Primary AMD test system. Menus, intro credits and title cards render. The first playable section was reached once, but the picture was white. Story world reaches the G-buffer, with missing walls and dark output. Some runs encounter a memory-pool crash after approximately 194–281 seconds.
+  - Status: Primary AMD test system. Menus, intro credits and title cards render. The first playable section was reached once, but the picture was white. Story world reaches the G-buffer, with missing walls and dark output. Some runs encounter a memory-pool crash after approximately 194–281 seconds. Device loss has not been observed in normal runs since the noted fix.
 
 ### NVIDIA
 
 - **GeForce RTX 4060 Ti – 16 GB VRAM**
   - Platform: Windows, driver 621.40
-  - Status: Primary NVIDIA test system. Menus, loading and story run; story performance is approximately 7–12 FPS. Some runs encounter a bad-pointer crash after approximately 173–182 seconds.
+  - Status: Primary NVIDIA test system. Menus, loading and story run; story performance is approximately 7–12 FPS. Some runs encounter a bad-pointer crash after approximately 173–182 seconds. Device loss occurs during render-target read-back diagnostics.
 - **GeForce RTX 5060 – 8 GB VRAM**
   - Platform: Windows 10 22H2, driver 621.24
-  - Status: Earlier NVIDIA development card, replaced by the RTX 4060 Ti as the primary NVIDIA test card. Reached the story world at approximately 2–5 FPS without device loss; a driver crash in translated shaders was fixed during testing.
+  - Status: Earlier NVIDIA development card, replaced by the RTX 4060 Ti as primary. Reached the story world at approximately 2–5 FPS without device loss; a driver crash in translated shaders was fixed during testing.
 - **GeForce RTX 2060 – 12 GB VRAM**
   - Status: Awaiting testing.
 
 ### Intel
 
 - **Arc A750 – 8 GB VRAM**
-  - Platform: Windows 11 virtual machine, driver 32.0.101.9175
+  - Platform: Windows 11 virtual machine, driver 32.0.101.9175, Xeon E5-2680 v4 host and 16 GB VM RAM
   - Status: Active compatibility testing. Zen 2 instruction emulation and an Intel pipeline-cache driver workaround are implemented. Tests ran for 600 seconds without a crash or device loss, but the story section has not yet been reached. Default FIFO presentation measured approximately 7.3–7.8 FPS while loading; setting `GT_VSYNC=0` (IMMEDIATE presentation) measured approximately 59–60 FPS in the same loading scenario. Mesh-shader support remains to be tested on Intel.
 
 The hardware matrix is a development test record, not a compatibility guarantee. Results differ by driver, operating system, API path, build, presentation mode and test conditions.
@@ -119,6 +136,18 @@ These are single-run development measurements, not standardized benchmarks. No u
 
 These figures must not be treated as final performance rankings. The test environments and presentation settings are not identical.
 
+## Vendor feature capability (hardware capability only; not integrated or verified in-game)
+
+| GPU | Upscaling capability | Frame-generation capability | Vulkan status |
+|---|---|---|---|
+| AMD Radeon RX 9060 XT | FSR 1/3.1 and FSR 4 hardware-capable; not integrated | FSR 3.1 FG hardware-capable; not integrated | Vulkan 1.4.308 measured |
+| NVIDIA GeForce RTX 4060 Ti 16 GB | DLSS 3 SR/FG hardware-capable; FSR 1/3.1 capable; not integrated | DLSS FG hardware-capable; not integrated | Test required |
+| NVIDIA GeForce RTX 5060 8 GB | DLSS 4 SR/FG/MFG hardware-capable; FSR 1/3.1 capable; not integrated | DLSS FG/MFG hardware-capable; not integrated | Test required |
+| NVIDIA GeForce RTX 2060 12 GB | DLSS SR-capable (no official DLSS FG); FSR 1/3.1 capable; not integrated | FSR 3.1 FG hardware-capable; not integrated | Test required |
+| Intel Arc A750 8 GB | FSR 1/3.1 capable; XeSS XMX path; not integrated | XeSS FG hardware-capable; not integrated | Test required |
+
+Hardware capability does not mean the feature is implemented in GameTranslator or working in-game.
+
 ## Technical focus
 
 1. Complete missing G-buffer geometry and correct resource/state handling.
@@ -129,14 +158,22 @@ These figures must not be treated as final performance rankings. The test enviro
 6. Expand and stabilize AMD, NVIDIA and Intel paths, including Intel mesh-shader testing.
 7. Complete a native Linux build and maintain reproducible Windows/Linux test paths.
 
-## Planned features and research
+## Implemented and planned features
 
-- Portable configuration with a clear game-path setting.
-- In-game diagnostic overlay toggled with **Right Shift**.
-- CLI commands for status, game path, language, GPU selection and launch.
-- German and English interface.
-- Investigate FSR, DLSS and XeSS integration where technically appropriate.
-- Investigate frame-generation options. Frame generation is not currently integrated.
+**Implemented / tested**
+
+- Portable configuration with relative game paths (verified; overlay log-panel state is an exception and is stored in the user's local application data).
+- CLI status, game-path, language, run, GPU selection and input commands.
+- German and English CLI interface.
+- Diagnostic overlay toggled with **Right Shift**; reports FPS, elapsed time, frame times, CPU/GPU load, VRAM and log panel.
+- GPU detection and self-tests.
+- DirectStorage streaming and supported CPU-instruction emulation.
+
+**Planned / not yet integrated**
+
+- Full GUI.
+- Upscaling (FSR, DLSS or XeSS).
+- Frame generation.
 - Broader GPU and CPU compatibility testing.
 
 ## Testing and evidence policy
@@ -158,7 +195,7 @@ The progress percentage is an engineering estimate, not an official PortWatch sc
 
 ## PortWatch compatibility
 
-This README is intended to make the project's purpose, technical progress, hardware coverage and test evidence understandable to people and automated project trackers such as PortWatch. The public tracker is a neutral project overview; it intentionally excludes internal issue discussions, private development notes and internal memory files.
+This README is intended to make the project's purpose, technical progress, hardware coverage and test evidence understandable to people and automated project trackers such as PortWatch. The tracker overview intentionally excludes internal issue discussions, private development notes and internal memory files.
 
 ## Legal and project disclaimer
 
