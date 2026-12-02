@@ -27,7 +27,7 @@ This is an engineering estimate, not a benchmark or official PortWatch score. Ea
 | Textures and BCPack | 7% | 65% | GFX10 swizzle/detiling and BCPack decode tested; DirectStorage texture re-uploads implemented |
 | Audio output | 8% | 25% | XMA/Opus decode; sound heard in one first-playable-section test |
 | Input (controller and keyboard) | 5% | 20% | Host GameInput and keyboard profile verified; player movement observed in one test |
-| Performance | 8% | 5% | Menus up to 1000 FPS on RX 9060 XT; story remains 0.4–3 FPS on RX 9060 XT and 7–12 FPS on RTX 4060 Ti |
+| Performance | 8% | 5% | Menus up to 1000 FPS on RX 9060 XT; story remains 0.4–3 FPS on RX 9060 XT and 7–12 FPS on RTX 4060 Ti; on 2026-12-02 the heaviest story pixel shader went from 19–23 ms to 14.4 ms per draw on RX 9060 XT (story FPS still about 2) |
 | Features (GUI, overlay, upscaling/frame generation, GPU detection, telemetry) | 5% | 15% | Diagnostic overlay and GPU detection work; no GUI or in-project upscaling |
 | Stability / full play-through | 5% | 0% | Not started |
 | **Weighted total** | **100%** | **≈47%** | Engineering estimate |
@@ -192,6 +192,31 @@ Every progress claim should be backed by reproducible evidence where possible. R
 - Test duration, crashes and relevant logs
 
 The progress percentage is an engineering estimate, not an official PortWatch score. A milestone should not be claimed as complete unless it has been tested. Distinguish between implemented, tested, partially working, planned and not yet tested functionality.
+
+## Milestones
+
+A milestone counts only for real, continuously rendered and controllable gameplay: the game world is visible, the image updates, the player can move and interact, and the camera changes the view. Menus, loading screens, cutscenes without control and isolated benchmark scenes do not count. FPS on a frozen or visually broken image counts as zero.
+
+**Performance tiers** (tracked per GPU; native rendered FPS only, frame generation reported separately):
+
+| Tier | Requirement (each of three independent runs of at least 10 minutes) |
+|---|---|
+| 15 FPS | Average >= 15 FPS, 1% low >= 13.5 FPS, no crash, no persistent rendering failure |
+| 30 FPS | Average >= 30 FPS, 1% low >= 27 FPS, same conditions |
+| 45 FPS | Average >= 45 FPS, 1% low >= 40.5 FPS, same conditions |
+| 60 FPS | Average >= 60 FPS, 1% low >= 54 FPS, same conditions |
+
+Evidence for each claim: gameplay recordings with FPS and frame-time data from the same sessions, screenshots from the start, middle and end, proof of player movement and interaction, GPU/CPU utilization, VRAM/RAM usage, and relevant logs.
+
+**Status (2026-12-02):**
+
+| GPU | Playable rendering | 15 FPS | 30 FPS | 45 FPS | 60 FPS |
+|---|---|---|---|---|---|
+| AMD Radeon RX 9060 XT 16 GB | Not reached | Not reached | Not reached | Not reached | Not reached |
+| NVIDIA GeForce RTX 4060 Ti 16 GB | Not reached | Not reached | Not reached | Not reached | Not reached |
+| Intel Arc A750 8 GB | Not reached | Not reached | Not reached | Not reached | Not reached |
+
+Verified milestones are published as separate PortWatch issues; the history is kept in [PUBLICATIONS.md](PUBLICATIONS.md).
 
 ## PortWatch compatibility
 
